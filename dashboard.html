@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>A.R.E.S. Command Center</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        :root {
+            --bg: #050505;
+            --g: rgba(255, 255, 255, .04);
+            --b: rgba(255, 255, 255, .12);
+            --bh: rgba(255, 255, 255, .20);
+            --a: #ff6a3d;
+            --a2: #c23616;
+            --a3: #6c5ce7;
+            --a4: #0984e3;
+            --red: #ff4757;
+            --or: #ff9f43;
+            --tx: #d4d4d8;
+            --mu: #6b7280;
+            --r: 14px;
+            --nav: 64px;
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            background: var(--bg);
+            color: var(--tx);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden
+        }
+
+        /* ── PARTICLES ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: radial-gradient(ellipse 80% 60% at 10% 10%, rgba(194, 54, 22, .25) 0%, transparent 55%),
+                radial-gradient(ellipse 70% 50% at 90% 80%, rgba(108, 92, 231, .18) 0%, transparent 55%),
+                radial-gradient(ellipse 50% 50% at 50% 40%, rgba(9, 132, 227, .06) 0%, transparent 65%)
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: linear-gradient(rgba(255, 255, 255, .012) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .012) 1px, transparent 1px);
+            background-size: 48px 48px
+        }
+
+        /* ── TOP NAV ── */
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            background: rgba(5, 5, 5, .96);
+            border-bottom: 1px solid var(--b);
+            border-left: 3px solid var(--a);
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            flex-shrink: 0;
+            overflow-x: auto;
+        }
+
+        nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        nav .logo-n {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            color: var(--tx);
+            white-space: nowrap;
+            padding-right: 24px;
+            border-right: 1px solid var(--b);
+            margin-right: 8px;
+            line-height: 48px;
+        }
+
+        nav a {
+            display: flex;
+            align-items: center;
+            height: 48px;
+            padding: 0 18px;
+            text-decoration: none;
+            color: var(--mu);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: .3px;
+            white-space: nowrap;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color .2s, border-color .2s;
+            position: relative;
+        }
+
+        nav a:hover {
+            color: var(--tx);
+        }
+
+        nav a.active {
+            color: var(--a);
+            border-bottom-color: var(--a);
+        }
+
+        /* ── MAIN ── */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
+
+        /* ── TOP BAR ── */
+        #topbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 24px;
+            background: rgba(5, 5, 5, .88);
+            border-bottom: 1px solid var(--b);
+            backdrop-filter: blur(20px);
+            flex-wrap: wrap
+        }
+
+        #topbar label {
+            font-size: 12px;
+            color: var(--mu);
+            white-space: nowrap
+        }
+
+        #topbar input {
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid var(--bh);
+            color: var(--a);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            width: 180px;
+            outline: none
+        }
+
+        #topbar input:focus {
+            border-color: var(--a);
+            box-shadow: 0 0 0 2px rgba(255, 106, 61, .15)
+        }
+
+        .tbtn {
+            background: linear-gradient(135deg, var(--a2), var(--a));
+            color: #fff;
+            border: none;
+            padding: 5px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: opacity .2s
+        }
+
+        .tbtn:hover {
+            opacity: .8
+        }
+
+        .conn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto
+        }
+
+        #sdot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--mu);
+            transition: .4s;
+            box-shadow: 0 0 6px currentColor
+        }
+
+        #sdot.on {
+            background: var(--a3)
+        }
+
+        #sdot.off {
+            background: var(--red)
+        }
+
+        #slbl {
+            font-size: 11px;
+            color: var(--mu)
+        }
+
+        .badge-t {
+            font-size: 11px;
+            font-family: 'Share Tech Mono', monospace;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--b);
+            background: var(--g);
+            color: var(--mu)
+        }
+
+        /* ── ERR TIP ── */
+        #errtip {
+            display: none;
+            padding: 7px 24px;
+            background: rgba(239, 68, 68, .1);
+            border-bottom: 1px solid rgba(239, 68, 68, .2);
+            font-size: 12px;
+            color: #fca5a5
+        }
+
+        #errtip.show {
+            display: block
+        }
+
+        /* ── CONTENT ── */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, .1);
+            border-radius: 99px
+        }
+
+        /* ── SECTION ── */
+        .sec {
+            padding: 28px 28px 40px;
+            min-height: 100vh;
+            display: none
+        }
+
+        .sec.active {
+            display: block
+        }
+
+        .sec-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--b);
+            position: relative
+        }
+
+        .sec-header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 80px;
+            height: 1px;
+            background: linear-gradient(90deg, var(--a), transparent);
+            box-shadow: 0 0 8px var(--a)
+        }
+
+        .sec-header h2 {
+            font-size: 20px;
+            font-weight: 700
+        }
+
+        .sec-header .sec-icon {
+            font-size: 24px
+        }
+
+        .sec-badge {
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--b);
+            background: var(--g);
+            color: var(--mu);
+            font-family: 'Share Tech Mono', monospace;
+            margin-left: auto
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--r);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: .3s
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 106, 61, .2), transparent)
+        }
+
+        .card:hover {
+            border-color: rgba(255, 106, 61, .4);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 106, 61, .12), 0 8px 32px rgba(0, 0, 0, .4)
+        }
+
+        /* animated border glow on hover */
+        .card::after {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: calc(var(--r) + 1px);
+            background: linear-gradient(135deg, var(--a2), var(--a), var(--a3), var(--a2));
+            background-size: 300% 300%;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity .4s;
+            animation: gborder 4s ease infinite
+        }
+
+        .card:hover::after {
+            opacity: .25
+        }
+
+        @keyframes gborder {
+
+            0%,
+            100% {
+                background-position: 0 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+        }
+
+        .ctitle {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--mu);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .cdot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--a);
+            box-shadow: 0 0 8px var(--a), 0 0 16px rgba(255, 106, 61, .3);
+            flex-shrink: 0;
+            animation: dotPulse 2s ease-in-out infinite
+        }
+
+        @keyframes dotPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 6px var(--a), 0 0 12px rgba(255, 106, 61, .2);
+            }
+
+            50% {
+                box-shadow: 0 0 12px var(--a), 0 0 24px rgba(255, 106, 61, .4);
+            }
+        }
+
+        /* ── SKELETON ── */
+        .sk {
+            background: linear-gradient(90deg, rgba(255, 255, 255, .04) 25%, rgba(255, 255, 255, .09) 50%, rgba(255, 255, 255, .04) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s infinite;
+            border-radius: 6px
+        }
+
+        @keyframes shimmer {
+            to {
+                background-position: -200% 0
+            }
+        }
+
+        /* ── GRID HELPERS ── */
+        .g2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px
+        }
+
+        .g3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px
+        }
+
+        .g4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px
+        }
+
+        .g12 {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 16px
+        }
+
+        /* ── KPI CARDS ── */
+        .kpi {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .kpi-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            flex-shrink: 0
+        }
+
+        .ki-b {
+            background: rgba(255, 106, 61, .15);
+            box-shadow: 0 0 16px rgba(255, 106, 61, .2)
+        }
+
+        .ki-p {
+            background: rgba(108, 92, 231, .15);
+            box-shadow: 0 0 16px rgba(108, 92, 231, .2)
+        }
+
+        .ki-g {
+            background: rgba(9, 132, 227, .15);
+            box-shadow: 0 0 16px rgba(9, 132, 227, .2)
+        }
+
+        .ki-r {
+            background: rgba(255, 71, 87, .15);
+            box-shadow: 0 0 16px rgba(255, 71, 87, .2)
+        }
+
+        .ki-o {
+            background: rgba(249, 115, 22, .15);
+            box-shadow: 0 0 16px rgba(249, 115, 22, .2)
+        }
+
+        .kpi-info {
+            flex: 1
+        }
+
+        .kpi-lbl {
+            font-size: 10px;
+            color: var(--mu);
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            font-weight: 500
+        }
+
+        .kpi-val {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'Share Tech Mono', monospace;
+            line-height: 1.2;
+            margin-top: 2px
+        }
+
+        .kpi-unit {
+            font-size: 12px;
+            color: var(--mu);
+            margin-left: 3px
+        }
+
+        /* ── FLAME ALERT ── */
+        #flame-alert {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: rgba(239, 68, 68, .15);
+            border: 1px solid rgba(239, 68, 68, .4);
+            color: var(--red);
+            font-weight: 600;
+            border-radius: var(--r);
+            margin-bottom: 20px;
+            animation: pred 1s ease infinite alternate
+        }
+
+        #flame-alert.show {
+            display: flex
+        }
+
+        @keyframes pred {
+            from {
+                box-shadow: 0 0 6px rgba(239, 68, 68, .3)
+            }
+
+            to {
+                box-shadow: 0 0 24px rgba(239, 68, 68, .7)
+            }
+        }
+
+        /* ── RADAR ── */
+        .radar-wrap {
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .gas-legend {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 10px
+        }
+
+        .gl-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            color: var(--mu)
+        }
+
+        .gl-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .gl-name {
+            flex: 1
+        }
+
+        .gl-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--tx)
+        }
+
+        /* ── BAR GRAPH ── */
+        .bar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .brow {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .blbl {
+            font-size: 11px;
+            color: var(--mu);
+            width: 54px;
+            text-align: right;
+            flex-shrink: 0
+        }
+
+        .btrack {
+            flex: 1;
+            height: 9px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 99px;
+            overflow: hidden
+        }
+
+        .bfill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width .8s cubic-bezier(.25, .46, .45, .94);
+            width: 0%
+        }
+
+        .bval {
+            font-size: 11px;
+            font-family: 'Share Tech Mono', monospace;
+            width: 56px;
+            flex-shrink: 0
+        }
+
+        /* ── PRESSURE ── */
+        .press-outer {
+            height: 22px;
+            background: rgba(255, 255, 255, .05);
+            border-radius: 99px;
+            border: 1px solid var(--b);
+            overflow: hidden;
+            position: relative;
+            margin: 10px 0 6px
+        }
+
+        .press-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #c23616, #ff6a3d, #6c5ce7);
+            box-shadow: 0 0 14px rgba(255, 106, 61, .5), 0 0 28px rgba(255, 106, 61, .2), inset 0 1px 0 rgba(255, 255, 255, .2);
+            transition: width .8s cubic-bezier(.25, .46, .45, .94);
+            width: 0%;
+            position: relative
+        }
+
+        .press-fill::after {
+            content: '';
+            position: absolute;
+            right: -2px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #fff;
+            border-radius: 99px;
+            animation: gp 1.5s ease infinite alternate
+        }
+
+        @keyframes gp {
+            from {
+                box-shadow: 0 0 8px var(--a)
+            }
+
+            to {
+                box-shadow: 0 0 22px var(--a), 0 0 40px rgba(255, 106, 61, .5)
+            }
+        }
+
+        .press-lbl {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--mu)
+        }
+
+        #pressVal {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--a);
+            text-shadow: 0 0 18px rgba(255, 106, 61, .5)
+        }
+
+        /* ── IMU ── */
+        .imu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px
+        }
+
+        .imu-grp {
+            grid-column: span 3;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--mu);
+            margin-top: 8px
+        }
+
+        .imu-box {
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid var(--b);
+            border-radius: 10px;
+            padding: 12px
+        }
+
+        .imu-ax {
+            font-size: 9px;
+            color: var(--mu);
+            text-transform: uppercase;
+            letter-spacing: .8px
+        }
+
+        .imu-num {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 19px;
+            font-weight: 600;
+            margin: 4px 0
+        }
+
+        .ix {
+            color: #f87171
+        }
+
+        .iy {
+            color: #34d399
+        }
+
+        .iz {
+            color: #60a5fa
+        }
+
+        .mini-bar {
+            height: 3px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 4px
+        }
+
+        .mini-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width .6s ease
+        }
+
+        .fx {
+            background: #f87171
+        }
+
+        .fy {
+            background: #34d399
+        }
+
+        .fz {
+            background: #60a5fa
+        }
+
+        /* ── GPS ── */
+        .gps-box {
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid var(--b);
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px
+        }
+
+        .gps-coord {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--a3);
+            text-shadow: 0 0 10px rgba(108, 92, 231, .3)
+        }
+
+        #map-frame {
+            width: 100%;
+            height: 360px;
+            border: none;
+            border-radius: var(--r);
+            border: 1px solid var(--b);
+            position: relative
+        }
+
+        .water-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        .wtrack {
+            flex: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 99px;
+            overflow: hidden
+        }
+
+        .wfill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #06b6d4);
+            border-radius: 99px;
+            box-shadow: 0 0 8px rgba(6, 182, 212, .4);
+            transition: width .8s ease;
+            width: 0%
+        }
+
+        /* ── CAM ── */
+        .cam-wrap {
+            width: 800px;
+            height: 800px;
+            max-width: 100%;
+            border-radius: var(--r);
+            overflow: hidden;
+            border: 1px solid var(--b);
+            position: relative;
+            margin: 0 auto;
+            box-shadow: 0 0 40px rgba(255, 106, 61, .07), 0 0 80px rgba(108, 92, 231, .05)
+        }
+
+        .cam-wrap img,
+        .cam-wrap iframe {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border: none
+        }
+
+        .cam-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--a);
+            border-style: solid;
+            opacity: .7
+        }
+
+        .tl {
+            top: 10px;
+            left: 10px;
+            border-width: 2px 0 0 2px
+        }
+
+        .tr {
+            top: 10px;
+            right: 10px;
+            border-width: 2px 2px 0 0
+        }
+
+        .bl {
+            bottom: 10px;
+            left: 10px;
+            border-width: 0 0 2px 2px
+        }
+
+        .br {
+            bottom: 10px;
+            right: 10px;
+            border-width: 0 2px 2px 0
+        }
+
+        .cam-rec {
+            position: absolute;
+            top: 12px;
+            right: 36px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            color: var(--red);
+            font-weight: 700;
+            letter-spacing: 1px
+        }
+
+        .rdot {
+            width: 7px;
+            height: 7px;
+            background: var(--red);
+            border-radius: 50%;
+            animation: blink 1s step-start infinite
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0
+            }
+        }
+
+        .no-sig {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 5, 5, .88);
+            gap: 8px;
+            color: var(--mu);
+            font-size: 13px
+        }
+
+        /* ── AI / CHAT ── */
+        #ai-config {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, .03);
+            border: 1px solid var(--b);
+            border-radius: var(--r);
+            padding: 14px 18px
+        }
+
+        #ai-config label {
+            font-size: 12px;
+            color: var(--mu)
+        }
+
+        #ai-config input,
+        #ai-config select {
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid var(--bh);
+            color: var(--a);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            outline: none
+        }
+
+        #ai-config input {
+            width: 230px
+        }
+
+        #ai-config select {
+            min-width: 160px
+        }
+
+        #ai-config input:focus,
+        #ai-config select:focus {
+            border-color: var(--a)
+        }
+
+        #ai-status {
+            font-size: 11px;
+            padding: 3px 12px;
+            border-radius: 20px;
+            margin-left: auto
+        }
+
+        #ai-status.ok {
+            background: rgba(16, 185, 129, .15);
+            color: var(--a3);
+            border: 1px solid rgba(16, 185, 129, .3)
+        }
+
+        #ai-status.err {
+            background: rgba(239, 68, 68, .15);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, .3)
+        }
+
+        #ai-status.idle {
+            background: var(--g);
+            color: var(--mu);
+            border: 1px solid var(--b)
+        }
+
+        .insight-box {
+            background: rgba(255, 106, 61, .04);
+            border: 1px solid rgba(255, 106, 61, .12);
+            border-radius: var(--r);
+            padding: 18px;
+            min-height: 120px;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--tx);
+            white-space: pre-wrap;
+            position: relative
+        }
+
+        .insight-box .typing {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--a);
+            border-radius: 2px;
+            margin-left: 3px;
+            vertical-align: middle;
+            animation: blink .7s step-start infinite
+        }
+
+        /* chat */
+        .chat-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            height: 520px;
+            background: rgba(255, 255, 255, .02);
+            border: 1px solid var(--b);
+            border-radius: var(--r);
+            overflow: hidden
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            word-break: break-word;
+            white-space: pre-wrap
+        }
+
+        .msg.user {
+            background: linear-gradient(135deg, rgba(194, 54, 22, .3), rgba(255, 106, 61, .2));
+            border: 1px solid rgba(255, 106, 61, .2);
+            align-self: flex-end;
+            border-radius: 12px 12px 2px 12px
+        }
+
+        .msg.bot {
+            background: rgba(255, 255, 255, .05);
+            border: 1px solid var(--b);
+            align-self: flex-start;
+            border-radius: 12px 12px 12px 2px;
+            color: var(--tx)
+        }
+
+        .msg.bot.streaming {
+            border-color: rgba(255, 106, 61, .2)
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid var(--b);
+            background: rgba(0, 0, 0, .3)
+        }
+
+        #chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid var(--b);
+            border-radius: 8px;
+            color: var(--tx);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            padding: 10px 14px;
+            resize: none;
+            outline: none;
+            max-height: 100px;
+            min-height: 40px
+        }
+
+        #chat-input:focus {
+            border-color: rgba(255, 106, 61, .3)
+        }
+
+        #send-btn {
+            background: linear-gradient(135deg, var(--a2), var(--a));
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: opacity .2s;
+            flex-shrink: 0
+        }
+
+        #send-btn:hover {
+            opacity: .8
+        }
+
+        #send-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .chat-sys {
+            font-size: 11px;
+            color: var(--mu);
+            text-align: center;
+            padding: 4px
+        }
+
+        /* ── CRT SCANLINE EFFECT ── */
+        .card .ctitle::after,
+        .imu-box::after,
+        .insight-box::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(255, 255, 255, .015) 2px,
+                    rgba(255, 255, 255, .015) 4px);
+            z-index: 1;
+            border-radius: inherit;
+        }
+
+        .imu-box,
+        .insight-box {
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ── CRT flicker on sensor readouts ── */
+        .kpi-val,
+        .imu-num,
+        .gps-coord,
+        #pressVal {
+            animation: crtFlicker 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes crtFlicker {
+
+            0%,
+            95%,
+            100% {
+                opacity: 1;
+            }
+
+            96% {
+                opacity: .92;
+            }
+
+            97% {
+                opacity: 1;
+            }
+
+            98% {
+                opacity: .95;
+            }
+        }
+
+        /* responsive */
+        @media(max-width:900px) {
+            .g4 {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .g12 {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:600px) {
+            nav {
+                padding: 0 12px;
+            }
+
+            nav a {
+                padding: 0 12px;
+                font-size: 11px;
+            }
+
+            nav .logo-n {
+                display: none;
+            }
+
+            .sec {
+                padding: 16px 14px;
+            }
+
+            .g4,
+            .g3,
+            .g2 {
+                grid-template-columns: 1fr;
+            }
+
+            .imu-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .imu-grp {
+                grid-column: span 2;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══ FIRE ALERT OVERLAY ═══ -->
+    <div id="fire-overlay"
+        style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center">
+        <div id="fire-modal"
+            style="background:rgba(20,0,0,.95);border:2px solid #ef4444;border-radius:20px;padding:40px 50px;text-align:center;max-width:480px;width:90%;box-shadow:0 0 60px rgba(239,68,68,.4);animation:firePulse 1s ease-in-out infinite alternate">
+            <div style="font-size:64px;margin-bottom:16px">🔥</div>
+            <h2 style="color:#ef4444;font-size:24px;font-weight:700;margin-bottom:8px">FIRE DETECTED</h2>
+            <p style="color:#fca5a5;font-size:14px;margin-bottom:6px">Flame sensor triggered on the robot</p>
+            <p style="color:#f97316;font-size:13px;margin-bottom:24px">Activate fire extinguisher?</p>
+            <div style="font-size:48px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#ef4444;margin-bottom:24px"
+                id="fire-countdown">10</div>
+            <p style="color:#fca5a5;font-size:11px;margin-bottom:20px">Auto-activating in <span
+                    id="fire-countdown-txt">10</span>s if no response</p>
+            <div style="display:flex;gap:16px;justify-content:center">
+                <button onclick="fireAccept()"
+                    style="background:linear-gradient(135deg,#dc2626,#ef4444);color:white;border:none;padding:14px 36px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s;letter-spacing:.5px"
+                    onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">🚒
+                    ACTIVATE</button>
+                <button onclick="fireDecline()"
+                    style="background:rgba(255,255,255,.08);color:#94a3b8;border:1px solid #334155;padding:14px 36px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:.2s"
+                    onmouseenter="this.style.transform='scale(1.05)'"
+                    onmouseleave="this.style.transform='scale(1)'">Decline</button>
+            </div>
+            <div id="fire-result" style="margin-top:18px;font-size:13px;font-weight:600;min-height:20px"></div>
+        </div>
+    </div>
+    <style>
+        @keyframes firePulse {
+            0% {
+                box-shadow: 0 0 30px rgba(239, 68, 68, .3)
+            }
+
+            100% {
+                box-shadow: 0 0 80px rgba(239, 68, 68, .6)
+            }
+        }
+    </style>
+
+    <!-- ═══ TOP NAV ═══ -->
+    <nav>
+        <div class="logo-n">PROJECT A.R.E.S.</div>
+        <a class="active" onclick="showSec('s-overview',this)">Overview</a>
+        <a onclick="showSec('s-env',this)">Environment</a>
+        <a onclick="showSec('s-motion',this)">Motion</a>
+        <a onclick="showSec('s-location',this)">Location</a>
+        <a onclick="showSec('s-camera',this)">Camera</a>
+        <a onclick="showSec('s-ai',this)">AI Insights</a>
+        <a onclick="showSec('s-cautions',this)" style="position:relative">Cautions <span id="caution-badge"
+                style="display:none;position:absolute;top:8px;right:4px;width:18px;height:18px;background:#ef4444;color:white;border-radius:50%;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;animation:firePulse 1s infinite alternate">0</span></a>
+        <a onclick="showSec('s-chat',this)">Chat</a>
+    </nav>
+
+    <main>
+        <!-- ═══ TOP BAR ═══ -->
+        <div id="topbar">
+            <label>ESP32 IP</label>
+            <input id="espIp" value="192.168.1.100" placeholder="192.168.x.x" />
+            <label>Camera URL</label>
+            <input id="camUrl" placeholder="http://ip/stream" />
+            <button class="tbtn" onclick="applyConfig()">Apply</button>
+            <div class="badge-t" id="ts">--:--:--</div>
+            <div class="badge-t" id="up">UP 00:00:00</div>
+            <div class="conn">
+                <div id="sdot"></div>
+                <span id="slbl">Not connected</span>
+            </div>
+        </div>
+
+        <!-- err tip -->
+        <div id="errtip"></div>
+
+        <div class="content">
+
+            <!-- ══ 1: OVERVIEW ══ -->
+            <section id="s-overview" class="sec active">
+                <div class="sec-header">
+                    <span class="sec-icon">🏠</span>
+                    <h2>Overview</h2>
+                    <div id="flame-alert">🔥 FIRE DETECTED — Immediate action required!</div>
+                    <span class="sec-badge" id="last-update">No data yet</span>
+                </div>
+                <div class="g4" style="margin-bottom:16px">
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-b">🌡️</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">Temperature</div>
+                                <div class="kpi-val sk" id="ov-temp" style="height:28px;width:80px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-p">🔬</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">Air Quality</div>
+                                <div class="kpi-val sk" id="ov-air" style="height:28px;width:80px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-g">💧</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">Water Level</div>
+                                <div class="kpi-val sk" id="ov-water" style="height:28px;width:80px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-r">🔥</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">Flame Sensor</div>
+                                <div class="kpi-val sk" id="ov-flame" style="height:28px;width:80px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="g2">
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-o">📍</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">GPS</div>
+                                <div class="kpi-val sk" id="ov-gps" style="height:28px;width:120px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi">
+                            <div class="kpi-icon ki-b">📊</div>
+                            <div class="kpi-info">
+                                <div class="kpi-lbl">Pressure</div>
+                                <div class="kpi-val sk" id="ov-pres" style="height:28px;width:100px">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 2: ENVIRONMENT ══ -->
+            <section id="s-env" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">🧪</span>
+                    <h2>Environment</h2>
+                    <span class="sec-badge">MQ-135 · BMP280</span>
+                </div>
+                <div class="g12" style="margin-bottom:16px">
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot"></span>Gas Composition — MQ-135</div>
+                        <div class="radar-wrap"><canvas id="radarChart"></canvas></div>
+                        <div class="gas-legend" id="gas-legend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot"
+                                style="background:var(--or);box-shadow:0 0 6px var(--or)"></span>Temperature Zones</div>
+                        <div class="bar-list" id="tempBars"></div>
+                        <div style="margin-top:20px">
+                            <div class="ctitle" style="margin-bottom:10px"><span class="cdot"
+                                    style="background:var(--a3);box-shadow:0 0 6px var(--a3)"></span>Atmospheric
+                                Pressure</div>
+                            <div id="pressVal">Loading…</div>
+                            <div class="press-outer">
+                                <div class="press-fill" id="pressFill"></div>
+                            </div>
+                            <div class="press-lbl"><span>800</span><span>900</span><span>1013</span><span>1100
+                                    hPa</span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 3: MOTION ══ -->
+            <section id="s-motion" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">🛰</span>
+                    <h2>Motion &amp; Orientation</h2>
+                    <span class="sec-badge">MPU-6050</span>
+                </div>
+                <div class="g2">
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot"
+                                style="background:#a78bfa;box-shadow:0 0 6px #a78bfa"></span>Accelerometer (raw 16-bit)
+                        </div>
+                        <div class="imu-grid">
+                            <div class="imu-grp">X · Y · Z Axes</div>
+                            <div class="imu-box">
+                                <div class="imu-ax">X — Roll</div>
+                                <div class="imu-num ix" id="ax-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fx" id="ax-b"></div>
+                                </div>
+                            </div>
+                            <div class="imu-box">
+                                <div class="imu-ax">Y — Pitch</div>
+                                <div class="imu-num iy" id="ay-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fy" id="ay-b"></div>
+                                </div>
+                            </div>
+                            <div class="imu-box">
+                                <div class="imu-ax">Z — Yaw</div>
+                                <div class="imu-num iz" id="az-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fz" id="az-b"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot"
+                                style="background:#f59e0b;box-shadow:0 0 6px #f59e0b"></span>Gyroscope (raw 16-bit)
+                        </div>
+                        <div class="imu-grid">
+                            <div class="imu-grp">GX · GY · GZ</div>
+                            <div class="imu-box">
+                                <div class="imu-ax">GX</div>
+                                <div class="imu-num ix" id="gx-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fx" id="gx-b"></div>
+                                </div>
+                            </div>
+                            <div class="imu-box">
+                                <div class="imu-ax">GY</div>
+                                <div class="imu-num iy" id="gy-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fy" id="gy-b"></div>
+                                </div>
+                            </div>
+                            <div class="imu-box">
+                                <div class="imu-ax">GZ</div>
+                                <div class="imu-num iz" id="gz-v">…</div>
+                                <div class="mini-bar">
+                                    <div class="mini-fill fz" id="gz-b"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 4: LOCATION ══ -->
+            <section id="s-location" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">🌍</span>
+                    <h2>Location &amp; Water</h2>
+                    <span class="sec-badge">GPS · NEO-6M</span>
+                </div>
+                <div class="g2" style="margin-bottom:16px">
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:var(--a3)"></span>Latitude</div>
+                        <div class="gps-coord" id="lat-v" style="font-size:22px">11.054322</div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:var(--a3)"></span>Longitude</div>
+                        <div class="gps-coord" id="lng-v" style="font-size:22px">78.048415</div>
+                    </div>
+                </div>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="ctitle"><span class="cdot" style="background:#3b82f6"></span>Live Map</div>
+                    <iframe id="map-frame"
+                        src="https://www.openstreetmap.org/export/embed.html?bbox=78.0384,11.0443,78.0584,11.0643&amp;layer=mapnik&amp;marker=11.05432169992487,78.04841480012294"
+                        style="height:340px;border-radius:10px;border:none;width:100%"></iframe>
+                </div>
+                <div class="card">
+                    <div class="ctitle"><span class="cdot" style="background:#06b6d4"></span>Water Level Sensor</div>
+                    <div class="water-row">
+                        <span style="font-size:12px;color:var(--mu)">💧</span>
+                        <div class="wtrack">
+                            <div class="wfill" id="wfill"></div>
+                        </div>
+                        <span id="wval"
+                            style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#60a5fa;width:40px">…</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 5: CAMERA ══ -->
+            <section id="s-camera" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">📷</span>
+                    <h2>Live Camera Feed</h2>
+                    <span class="sec-badge">800 × 800 px</span>
+                </div>
+
+                <!-- Detection controls -->
+                <div
+                    style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap;background:rgba(255,255,255,.03);border:1px solid var(--b);border-radius:var(--r);padding:12px 18px">
+                    <label
+                        style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);cursor:pointer">
+                        <input type="checkbox" id="det-toggle" onchange="toggleDetection()"
+                            style="accent-color:var(--a)" /> Enable Detection
+                    </label>
+                    <label style="font-size:12px;color:var(--mu)">Confidence</label>
+                    <input type="range" id="det-conf" min="20" max="90" value="50"
+                        style="width:100px;accent-color:var(--a)" />
+                    <span id="det-conf-lbl"
+                        style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--a);width:32px">50%</span>
+                    <span id="det-status"
+                        style="font-size:11px;padding:3px 12px;border-radius:20px;background:var(--g);color:var(--mu);border:1px solid var(--b);margin-left:auto">Detection
+                        Off</span>
+                </div>
+
+                <div class="g12">
+                    <!-- Camera + overlay -->
+                    <div style="position:relative">
+                        <div class="cam-wrap" id="camWrap" style="width:100%;height:auto;aspect-ratio:1">
+                            <div class="no-sig" id="noSig"><span style="font-size:36px">📷</span><span>Enter camera URL
+                                    in the top bar and click Apply</span></div>
+                            <canvas id="det-canvas"
+                                style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
+                            <div class="cam-corner tl" style="z-index:6"></div>
+                            <div class="cam-corner tr" style="z-index:6"></div>
+                            <div class="cam-corner bl" style="z-index:6"></div>
+                            <div class="cam-corner br" style="z-index:6"></div>
+                            <div class="cam-rec" style="z-index:6">
+                                <div class="rdot"></div>LIVE
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detection log -->
+                    <div class="card" style="max-height:800px;display:flex;flex-direction:column">
+                        <div class="ctitle"><span class="cdot" style="background:var(--or)"></span>Detection Log</div>
+                        <div id="det-log"
+                            style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)">
+                            <div style="text-align:center;padding:40px 0;color:var(--mu)">Enable detection to start
+                            </div>
+                        </div>
+                        <div
+                            style="margin-top:12px;padding-top:10px;border-top:1px solid var(--b);display:flex;justify-content:space-between;font-size:11px;color:var(--mu)">
+                            <span>Objects: <strong id="det-obj-count" style="color:var(--a)">0</strong></span>
+                            <span>Flames: <strong id="det-flame-count" style="color:var(--red)">0</strong></span>
+                            <button onclick="document.getElementById('det-log').innerHTML=''"
+                                style="background:none;border:1px solid var(--b);color:var(--mu);padding:2px 10px;border-radius:4px;cursor:pointer;font-size:10px">Clear</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 6: AI INSIGHTS ══ -->
+            <section id="s-ai" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">🤖</span>
+                    <h2>AI Insights</h2>
+                    <span class="sec-badge">Powered by Ollama</span>
+                </div>
+                <div id="ai-config">
+                    <label>Ollama URL</label>
+                    <input id="ollamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434" />
+                    <label>Model</label>
+                    <select id="ollamaModel">
+                        <option value="llama3">llama3</option>
+                        <option value="mistral">mistral</option>
+                        <option value="gemma3">gemma3</option>
+                        <option value="phi3">phi3</option>
+                        <option value="llama2">llama2</option>
+                    </select>
+                    <button class="tbtn" onclick="connectOllama()">Connect &amp; Load Models</button>
+                    <button class="tbtn" onclick="runInsight()"
+                        style="background:linear-gradient(135deg,var(--a3),#0ea5e9)">▶ Analyse Now</button>
+                    <span id="ai-status" class="idle">Idle</span>
+                </div>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="ctitle"><span class="cdot"></span>Auto-Analysis <span
+                            style="font-size:9px;color:var(--mu);margin-left:6px">(refreshes every 30 s when
+                            connected)</span></div>
+                    <div class="insight-box" id="insight-box">Connect to Ollama above and click <strong>Analyse
+                            Now</strong> to get AI insights on your sensor data.</div>
+                </div>
+                <div class="card">
+                    <div class="ctitle"><span class="cdot" style="background:#f59e0b"></span>How it works</div>
+                    <p style="font-size:12px;color:var(--mu);line-height:1.8">The current sensor snapshot (temperature,
+                        pressure, air quality, gas percentages, flame status, GPS, IMU) is sent as context to your local
+                        Ollama instance. The model returns a spoken-language analysis highlighting anomalies, safety
+                        concerns, and operational notes. No data leaves your network.</p>
+                </div>
+            </section>
+
+            <!-- ══ 7: CHAT ══ -->
+            <section id="s-chat" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">💬</span>
+                    <h2>Bot Chat</h2>
+                    <span class="sec-badge">Ollama · streaming</span>
+                </div>
+                <div class="chat-wrap">
+                    <div class="chat-messages" id="chat-msgs">
+                        <div class="chat-sys">Chat is connected to Ollama with live sensor context. Ask anything about
+                            your robot.</div>
+                    </div>
+                    <div class="chat-input-row">
+                        <textarea id="chat-input" rows="1"
+                            placeholder="Ask the AI about your robot… (Enter to send, Shift+Enter for newline)"></textarea>
+                        <button id="send-btn" onclick="sendChat()">Send</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ══ 8: CAUTIONS ══ -->
+            <section id="s-cautions" class="sec">
+                <div class="sec-header">
+                    <span class="sec-icon">⚠️</span>
+                    <h2>Cautions & Alerts</h2>
+                    <span class="sec-badge" id="caution-count">0 events</span>
+                </div>
+
+                <!-- Summary cards -->
+                <div class="g4" style="margin-bottom:20px">
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:#ef4444"></span>Critical</div>
+                        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#ef4444"
+                            id="caut-critical">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:#f97316"></span>Warning</div>
+                        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#f97316"
+                            id="caut-warning">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:#eab308"></span>Advisory</div>
+                        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#eab308"
+                            id="caut-advisory">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:#22c55e"></span>Resolved</div>
+                        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#22c55e"
+                            id="caut-resolved">0</div>
+                    </div>
+                </div>
+
+                <!-- 2-column: Camera + Alert Feed -->
+                <div class="g12" style="margin-bottom:16px">
+                    <!-- Left: Live Camera Feed -->
+                    <div class="card">
+                        <div class="ctitle"><span class="cdot" style="background:#00d4ff"></span>Live Camera Feed</div>
+                        <div id="caut-cam-wrap"
+                            style="position:relative;width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:200px;display:flex;align-items:center;justify-content:center">
+                            <div id="caut-no-cam"
+                                style="color:var(--mu);font-size:12px;text-align:center;padding:40px 0">
+                                📷 No camera connected<br><span style="font-size:10px;opacity:.6">Set Camera URL in top
+                                    bar and click Apply</span>
+                            </div>
+                            <canvas id="caut-det-canvas"
+                                style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:2"></canvas>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+                            <div style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0"
+                                id="caut-cam-dot"></div>
+                            <span style="font-size:11px;color:var(--mu)" id="caut-cam-status">Waiting for feed…</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Alert Feed + Extinguisher -->
+                    <div style="display:flex;flex-direction:column;gap:16px">
+                        <!-- Active Alerts -->
+                        <div class="card" style="flex:1">
+                            <div class="ctitle" style="display:flex;align-items:center;justify-content:space-between">
+                                <span><span class="cdot" style="background:#ef4444"></span>Live Alert Feed</span>
+                                <button onclick="clearCautions()"
+                                    style="background:none;border:1px solid var(--b);color:var(--mu);padding:3px 14px;border-radius:6px;cursor:pointer;font-size:10px">Clear
+                                    All</button>
+                            </div>
+                            <div id="caution-log"
+                                style="max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+                                <div style="text-align:center;padding:40px 0;color:var(--mu);font-size:13px">✅ No
+                                    cautions — all systems normal</div>
+                            </div>
+                        </div>
+
+                        <!-- Extinguisher status -->
+                        <div class="card">
+                            <div class="ctitle"><span class="cdot" style="background:#f97316"></span>Fire Extinguisher
+                                Status</div>
+                            <div style="display:flex;align-items:center;gap:14px">
+                                <div style="width:12px;height:12px;border-radius:50%;flex-shrink:0" id="ext-dot"></div>
+                                <span style="font-size:13px;color:var(--tx)" id="ext-status">Standby</span>
+                                <button onclick="resetExtinguisher()"
+                                    style="margin-left:auto;background:none;border:1px solid var(--b);color:var(--mu);padding:5px 16px;border-radius:8px;cursor:pointer;font-size:11px">🔄
+                                    Reset to OK</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div><!-- /content -->
+    </main>
+
+    <script>
+        /* ══ STATE ══ */
+        let ESP_IP = '', CAM_URL = '', fetchTimer = null, insightTimer = null;
+        let ollamaUrl = 'http://localhost:11434', ollamaModel = 'llama3';
+        let lastData = null;
+        const t0 = Date.now();
+
+        /* ══ NAV ══ */
+        function showSec(id, el) {
+            document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        /* ══ CLOCK ══ */
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('ts').textContent = now.toTimeString().slice(0, 8);
+            const s = Math.floor((Date.now() - t0) / 1000);
+            document.getElementById('up').textContent =
+                `UP ${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+        }, 1000);
+        function pad(n) { return String(n).padStart(2, '0') }
+
+        /* ══ CONFIG ══ */
+        function applyConfig() {
+            ESP_IP = document.getElementById('espIp').value.trim();
+            CAM_URL = document.getElementById('camUrl').value.trim();
+            loadCam(); startFetch();
+        }
+
+        /* ══ CAMERA ══ */
+        function loadCam() {
+            const w = document.getElementById('camWrap'), n = document.getElementById('noSig');
+            const old = document.getElementById('cam-feed'); if (old) old.remove();
+            if (!CAM_URL) { n.style.display = 'flex'; return; }
+            n.style.display = 'none';
+            const isMjpeg = /\/(stream|mjpeg|video)/i.test(CAM_URL);
+            const el = document.createElement(isMjpeg ? 'img' : 'iframe');
+            el.id = 'cam-feed'; el.src = CAM_URL;
+            el.crossOrigin = 'anonymous';  // needed for canvas detection
+            if (!isMjpeg) { el.allow = 'autoplay'; el.allowFullscreen = true; }
+            el.onerror = () => n.style.display = 'flex';
+            w.insertBefore(el, w.firstChild);
+
+            // Also mirror feed into Cautions section
+            loadCautionCam(CAM_URL, isMjpeg);
+        }
+
+        /* ══ CAUTION CAMERA FEED ══ */
+        let cautDetTimer = null;
+
+        function loadCautionCam(url, isMjpeg) {
+            const wrap = document.getElementById('caut-cam-wrap');
+            const noSig = document.getElementById('caut-no-cam');
+            const old = document.getElementById('caut-cam-feed');
+            if (old) old.remove();
+            if (cautDetTimer) clearTimeout(cautDetTimer);
+
+            if (!url) { noSig.style.display = 'flex'; return; }
+            noSig.style.display = 'none';
+
+            const el = document.createElement(isMjpeg ? 'img' : 'iframe');
+            el.id = 'caut-cam-feed';
+            el.src = url;
+            el.crossOrigin = 'anonymous';
+            el.style.cssText = 'width:100%;border-radius:10px;display:block;position:relative;z-index:1';
+            if (!isMjpeg) { el.allow = 'autoplay'; el.allowFullscreen = true; }
+            el.onerror = () => {
+                noSig.style.display = 'flex';
+                document.getElementById('caut-cam-dot').style.background = '#ef4444';
+                document.getElementById('caut-cam-status').textContent = 'Feed unavailable';
+            };
+            el.onload = () => {
+                document.getElementById('caut-cam-dot').style.background = '#22c55e';
+                document.getElementById('caut-cam-status').textContent = 'Live — with detection';
+                runCautionDetection();
+            };
+            wrap.insertBefore(el, wrap.firstChild);
+        }
+
+        async function runCautionDetection() {
+            const img = document.getElementById('caut-cam-feed');
+            const canvas = document.getElementById('caut-det-canvas');
+            if (!img || img.tagName !== 'IMG' || !canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const rect = img.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            try {
+                const tmp = document.createElement('canvas');
+                tmp.width = img.naturalWidth || rect.width;
+                tmp.height = img.naturalHeight || rect.height;
+                const tCtx = tmp.getContext('2d');
+                tCtx.drawImage(img, 0, 0, tmp.width, tmp.height);
+
+                const sx = rect.width / tmp.width;
+                const sy = rect.height / tmp.height;
+
+                // COCO-SSD detection
+                if (cocoModel) {
+                    const preds = await cocoModel.detect(tmp, 20, 0.4);
+                    preds.forEach(p => {
+                        const [x, y, w, h] = p.bbox;
+                        cautDrawBox(ctx, x * sx, y * sy, w * sx, h * sy,
+                            `${p.class} ${(p.score * 100).toFixed(0)}%`, '#00d4ff');
+                    });
+                }
+
+                // Flame indicator when sensor detects fire
+                if (lastData && lastData.flame == 0) {
+                    const flameLoc = findFlameLocation(tCtx, tmp.width, tmp.height, sx, sy);
+                    if (flameLoc) {
+                        cautDrawBox(ctx, flameLoc.x, flameLoc.y, flameLoc.w, flameLoc.h, 'FLAME', '#ef4444');
+                    }
+                }
+            } catch (e) { }
+
+            cautDetTimer = setTimeout(runCautionDetection, 800);
+        }
+
+        function cautDrawBox(ctx, x, y, w, h, label, color) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, w, h);
+            ctx.font = '600 10px Inter, sans-serif';
+            const tw = ctx.measureText(label).width + 8;
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y - 16, tw, 16);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(label, x + 4, y - 4);
+        }
+
+        /* ══ DETECTION ENGINE ══ */
+        let cocoModel = null, detRunning = false, detTimer = null;
+        const detCanvas = document.getElementById('det-canvas');
+        const detCtx = detCanvas.getContext('2d');
+
+        // Confidence slider
+        document.getElementById('det-conf').addEventListener('input', e => {
+            document.getElementById('det-conf-lbl').textContent = e.target.value + '%';
+        });
+
+        async function toggleDetection() {
+            const on = document.getElementById('det-toggle').checked;
+            const status = document.getElementById('det-status');
+            if (on) {
+                status.textContent = 'Loading model…';
+                status.style.color = 'var(--or)';
+                try {
+                    if (!cocoModel) cocoModel = await cocoSsd.load();
+                    detRunning = true;
+                    status.textContent = 'Running';
+                    status.style.color = 'var(--a3)';
+                    status.style.background = 'rgba(16,185,129,.12)';
+                    status.style.borderColor = 'rgba(16,185,129,.3)';
+                    runDetectionLoop();
+                } catch (e) {
+                    status.textContent = 'Model load failed';
+                    status.style.color = 'var(--red)';
+                    document.getElementById('det-toggle').checked = false;
+                }
+            } else {
+                detRunning = false;
+                if (detTimer) clearTimeout(detTimer);
+                detCtx.clearRect(0, 0, detCanvas.width, detCanvas.height);
+                status.textContent = 'Detection Off';
+                status.style.color = 'var(--mu)';
+                status.style.background = 'var(--g)';
+                status.style.borderColor = 'var(--b)';
+            }
+        }
+
+        async function runDetectionLoop() {
+            if (!detRunning) return;
+            const img = document.getElementById('cam-feed');
+            if (!img || img.tagName !== 'IMG') {
+                detTimer = setTimeout(runDetectionLoop, 1000);
+                return;
+            }
+
+            // Size canvas to match displayed image
+            const rect = img.getBoundingClientRect();
+            detCanvas.width = rect.width;
+            detCanvas.height = rect.height;
+            detCtx.clearRect(0, 0, detCanvas.width, detCanvas.height);
+
+            const minConf = parseInt(document.getElementById('det-conf').value) / 100;
+            let objCount = 0, flameCount = 0;
+
+            try {
+                // Draw frame to hidden canvas for pixel access
+                const tmpCanvas = document.createElement('canvas');
+                tmpCanvas.width = img.naturalWidth || rect.width;
+                tmpCanvas.height = img.naturalHeight || rect.height;
+                const tmpCtx = tmpCanvas.getContext('2d');
+                tmpCtx.drawImage(img, 0, 0, tmpCanvas.width, tmpCanvas.height);
+
+                // Scale factors
+                const sx = rect.width / tmpCanvas.width;
+                const sy = rect.height / tmpCanvas.height;
+
+                // ── COCO-SSD Object Detection ──
+                const predictions = await cocoModel.detect(tmpCanvas, 20, minConf);
+                predictions.forEach(pred => {
+                    const [x, y, w, h] = pred.bbox;
+                    const dx = x * sx, dy = y * sy, dw = w * sx, dh = h * sy;
+                    drawBox(dx, dy, dw, dh, `${pred.class} ${(pred.score * 100).toFixed(0)}%`, '#00d4ff');
+                    objCount++;
+                    addDetLog(`${pred.class}`, `${(pred.score * 100).toFixed(0)}%`, '#00d4ff');
+                });
+
+                // ── Flame Detection — only when hardware sensor confirms fire ──
+                if (lastData && lastData.flame == 0) {
+                    const flameLoc = findFlameLocation(tmpCtx, tmpCanvas.width, tmpCanvas.height, sx, sy);
+                    if (flameLoc) {
+                        drawBox(flameLoc.x, flameLoc.y, flameLoc.w, flameLoc.h, 'FLAME', '#ef4444');
+                        flameCount = 1;
+                        addDetLog('FLAME', 'Confirmed by sensor + camera', '#ef4444');
+                    } else {
+                        // Sensor says fire but can\'t locate on camera
+                        flameCount = 1;
+                        addDetLog('FLAME', 'Sensor triggered (not visible on cam)', '#ef4444');
+                    }
+                }
+
+                // ── Ollama Vision (every 5s for pipes, hardware, appliances) ──
+                if (Date.now() - lastVisionRun > 5000 && ollamaVisionEnabled()) {
+                    lastVisionRun = Date.now();
+                    runOllamaVision(tmpCanvas, sx, sy);
+                }
+
+                // Draw any cached Ollama vision boxes
+                ollamaBoxes.forEach(b => {
+                    drawBox(b.x * sx, b.y * sy, b.w * sx, b.h * sy, b.label, '#a78bfa');
+                });
+
+            } catch (e) {
+                // Canvas tainted (CORS) — still show status, fall back silently
+                addDetLog('CORS', 'Cannot read pixels — add CORS to ESP32-CAM', '#f97316');
+            }
+
+            document.getElementById('det-obj-count').textContent = objCount;
+            document.getElementById('det-flame-count').textContent = flameCount;
+
+            detTimer = setTimeout(runDetectionLoop, 500);
+        }
+
+        // Draw a bounding box + label
+        function drawBox(x, y, w, h, label, color) {
+            detCtx.strokeStyle = color;
+            detCtx.lineWidth = 2;
+            detCtx.strokeRect(x, y, w, h);
+
+            // Label background
+            detCtx.font = '600 11px Inter, sans-serif';
+            const tw = detCtx.measureText(label).width + 10;
+            detCtx.fillStyle = color;
+            detCtx.fillRect(x, y - 20, tw, 20);
+            detCtx.fillStyle = '#fff';
+            detCtx.fillText(label, x + 5, y - 6);
+        }
+
+        // Find the brightest warm spot on camera — only called when sensor confirms fire
+        function findFlameLocation(ctx, cw, ch, sx, sy) {
+            const blockSize = 16;
+            let bestScore = 0, bestX = 0, bestY = 0;
+
+            for (let by = 0; by < ch; by += blockSize) {
+                for (let bx = 0; bx < cw; bx += blockSize) {
+                    const bw = Math.min(blockSize, cw - bx);
+                    const bh = Math.min(blockSize, ch - by);
+                    const data = ctx.getImageData(bx, by, bw, bh).data;
+                    let score = 0;
+
+                    for (let i = 0; i < data.length; i += 4) {
+                        const r = data[i], g = data[i + 1], b = data[i + 2];
+                        const lum = r * 0.299 + g * 0.587 + b * 0.114;
+                        // Score warm-bright pixels higher (R must be >= B)
+                        if (r >= b) {
+                            score += lum * (1 + (r - b) / 255);
+                        }
+                    }
+                    score /= (bw * bh);
+
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestX = bx;
+                        bestY = by;
+                    }
+                }
+            }
+
+            // Only return if the best spot is reasonably bright
+            if (bestScore > 100) {
+                const pad = blockSize * 3;
+                return {
+                    x: Math.max(0, bestX - pad) * sx,
+                    y: Math.max(0, bestY - pad) * sy,
+                    w: (blockSize + pad * 2) * sx,
+                    h: (blockSize + pad * 2) * sy
+                };
+            }
+            return null;
+        }
+
+        // ── Ollama Vision for pipes, hardware, appliances ──
+        let lastVisionRun = 0;
+        let ollamaBoxes = [];
+
+        function ollamaVisionEnabled() {
+            const s = document.getElementById('ai-status');
+            return s && s.classList.contains('ok');
+        }
+
+        async function runOllamaVision(canvas, sx, sy) {
+            try {
+                // Convert canvas to base64
+                const b64 = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
+                const model = document.getElementById('ollamaModel').value;
+                const url = document.getElementById('ollamaUrl').value.trim();
+
+                const resp = await fetch(`${url}/api/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: model,
+                        prompt: 'Analyze this image from a surveillance robot camera. List every object you can identify. For each object, provide: the object name and its approximate bounding box as percentage coordinates [x%, y%, width%, height%] where (0,0) is the top-left. Focus especially on: fire, flames, smoke, pipes, valves, wires, cables, electrical panels, machines, tools, hardware, appliances, and any safety hazards. Output ONLY a JSON array like: [{"label":"pipe","x":10,"y":20,"w":30,"h":15}]. No explanation, just the JSON array.',
+                        images: [b64],
+                        stream: false
+                    }),
+                    signal: AbortSignal.timeout(10000)
+                });
+
+                const result = await resp.json();
+                const text = result.response || '';
+
+                // Parse JSON array from response
+                const match = text.match(/\[[\s\S]*?\]/);
+                if (match) {
+                    const items = JSON.parse(match[0]);
+                    ollamaBoxes = items.map(item => ({
+                        label: item.label || 'object',
+                        x: (item.x / 100) * canvas.width,
+                        y: (item.y / 100) * canvas.height,
+                        w: (item.w / 100) * canvas.width,
+                        h: (item.h / 100) * canvas.height
+                    }));
+
+                    ollamaBoxes.forEach(b => {
+                        addDetLog(b.label, 'Ollama vision', '#a78bfa');
+                    });
+                }
+            } catch (e) {
+                // vision model not available or not a vision model — silently skip
+            }
+        }
+
+        // Detection log
+        let logCount = 0;
+        function addDetLog(label, detail, color) {
+            const log = document.getElementById('det-log');
+            const d = document.createElement('div');
+            d.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(255,255,255,.03);border:1px solid var(--b);border-radius:8px`;
+            const time = new Date().toLocaleTimeString();
+            d.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0"></span>
+                <span style="color:${color};font-weight:600;font-size:11px;min-width:60px">${label}</span>
+                <span style="font-size:11px;color:var(--tx)">${detail}</span>
+                <span style="margin-left:auto;font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace">${time}</span>`;
+            log.insertBefore(d, log.firstChild);
+            logCount++;
+            // keep max 50 entries
+            while (log.children.length > 50) log.removeChild(log.lastChild);
+        }
+
+        /* ══ SKELETON HELPERS ══ */
+        function setSk(id, val, noSk = false) {
+            const el = document.getElementById(id); if (!el) return;
+            el.classList.remove('sk'); el.style.height = ''; el.style.width = '';
+            el.innerHTML = val;
+        }
+
+        /* ══ GAS DERIVATION ══ */
+        const GAS = ['Ammonia', 'Nitrogen', 'Benzene', 'Smoke', 'CO', 'Alcohol', 'Sulphur', 'Methane', 'Hydrogen'];
+        const GR = [0.14, 0.08, 0.10, 0.18, 0.16, 0.12, 0.06, 0.10, 0.06];
+        const GM = Math.max(...GR);
+        function deriveGas(adc) {
+            const n = Math.min(adc / 4095, 1);
+            return GR.map(r => Math.max(0, Math.min(100, (r / GM) * n * 100 + (Math.random() - .5) * 2.5)));
+        }
+
+        /* ══ RADAR ══ */
+        const rCtx = document.getElementById('radarChart').getContext('2d');
+        const radar = new Chart(rCtx, {
+            type: 'radar',
+            data: {
+                labels: GAS, datasets: [{
+                    label: '%', data: Array(9).fill(0),
+                    backgroundColor: 'rgba(0,212,255,.09)', borderColor: 'rgba(0,212,255,.8)', borderWidth: 2,
+                    pointBackgroundColor: '#00d4ff', pointBorderColor: '#fff', pointRadius: 3, fill: true
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0, max: 100,
+                        grid: { color: 'rgba(255,255,255,.07)' }, angleLines: { color: 'rgba(255,255,255,.07)' },
+                        ticks: { color: 'rgba(255,255,255,.3)', backdropColor: 'transparent', font: { size: 9 } },
+                        pointLabels: { color: 'rgba(255,255,255,.65)', font: { size: 10, family: 'Inter' } }
+                    }
+                },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw.toFixed(1)}%` } } },
+                animation: { duration: 500 }
+            }
+        });
+
+        /* gas legend */
+        const legEl = document.getElementById('gas-legend');
+        GAS.forEach((g, i) => {
+            const d = document.createElement('div'); d.className = 'gl-item';
+            d.innerHTML = `<span class="gl-dot" id="gd${i}" style="background:rgba(0,212,255,.5)"></span>
+    <span class="gl-name">${g}</span><span class="gl-val" id="gv${i}">…</span>`;
+            legEl.appendChild(d);
+        });
+
+        /* ══ TEMP BARS ══ */
+        const TR = [{ l: 'Cold', max: 5, c: '#60a5fa' }, { l: 'Cool', max: 18, c: '#34d399' },
+        { l: 'Normal', max: 28, c: '#a78bfa' }, { l: 'Warm', max: 38, c: '#f97316' }, { l: 'Hot', max: 60, c: '#ef4444' }];
+        const tbEl = document.getElementById('tempBars');
+        TR.forEach(r => {
+            const d = document.createElement('div'); d.className = 'brow';
+            d.innerHTML = `<span class="blbl">${r.l}</span>
+    <div class="btrack"><div class="bfill" id="tb-${r.l}"
+      style="background:linear-gradient(90deg,${r.c}88,${r.c});box-shadow:0 0 7px ${r.c}44"></div></div>
+    <span class="bval" id="tv-${r.l}"></span>`;
+            tbEl.appendChild(d);
+        });
+        function updateTBars(t) {
+            TR.forEach((r, i) => {
+                const prev = i === 0 ? -Infinity : TR[i - 1].max;
+                const act = t > prev && t <= r.max;
+                const pct = act ? ((t - prev) / (r.max - prev)) * 100 : (t > r.max ? 100 : 0);
+                document.getElementById(`tb-${r.l}`).style.width = pct + '%';
+                document.getElementById(`tv-${r.l}`).textContent = act ? t.toFixed(1) + '°C' : '';
+            });
+        }
+
+        /* ══ STATUS ══ */
+        function setStatus(state) {
+            const dot = document.getElementById('sdot'), lbl = document.getElementById('slbl'), tip = document.getElementById('errtip');
+            if (state === 'on') { dot.className = 'on'; lbl.textContent = 'Online'; tip.className = ''; tip.textContent = ''; }
+            else if (state === 'cors') {
+                dot.className = 'off'; lbl.textContent = 'CORS Blocked';
+                tip.className = 'show'; tip.textContent = '⚠ CORS blocked — upload the fixed v_1.ino to your ESP32 (adds CORS headers), then retry.';
+            }
+            else {
+                dot.className = 'off'; lbl.textContent = 'Offline';
+                tip.className = 'show'; tip.textContent = `⚠ Cannot reach ${ESP_IP} — confirm IP and WiFi network match.`;
+            }
+        }
+
+        /* ══ FETCH ESP32 ══ */
+        function imuPct(v) { return Math.min(100, Math.abs(v) / 32768 * 100); }
+
+        function fetchData() {
+            if (!ESP_IP) return;
+            fetch(`http://${ESP_IP}/data`, { signal: AbortSignal.timeout(4000) })
+                .then(r => { if (!r.ok) throw new Error('bad'); return r.json(); })
+                .then(d => {
+                    lastData = d;
+                    setStatus('on');
+                    const now = new Date().toLocaleTimeString();
+                    document.getElementById('last-update').textContent = 'Updated ' + now;
+
+                    /* Overview KPIs */
+                    setSk('ov-temp', `${parseFloat(d.temp).toFixed(1)}<span class="kpi-unit">°C</span>`);
+                    setSk('ov-air', `${d.air}<span class="kpi-unit">ADC</span>`);
+                    setSk('ov-water', `${d.water}<span class="kpi-unit">ADC</span>`);
+                    setSk('ov-flame', d.flame == 0 ? '<span style="color:var(--red)">🔥 FIRE</span>' : '<span style="color:var(--a3)">Clear ✓</span>');
+                    setSk('ov-gps', `${parseFloat(d.lat).toFixed(4)}, ${parseFloat(d.lng).toFixed(4)}`);
+                    setSk('ov-pres', `${parseFloat(d.pressure).toFixed(1)}<span class="kpi-unit">hPa</span>`);
+
+                    /* Flame alert */
+                    document.getElementById('flame-alert').classList.toggle('show', d.flame == 0);
+                    fireAlertCheck(d.flame == 0);
+                    checkSensorCautions(d);
+
+                    /* Gas radar */
+                    const gases = deriveGas(d.air);
+                    radar.data.datasets[0].data = gases; radar.update();
+                    gases.forEach((v, i) => {
+                        document.getElementById(`gv${i}`).textContent = v.toFixed(1) + '%';
+                        document.getElementById(`gd${i}`).style.background = v > 60 ? '#ef4444' : v > 30 ? '#f97316' : 'rgba(0,212,255,.7)';
+                    });
+
+                    /* Temp bars */
+                    updateTBars(parseFloat(d.temp));
+
+                    /* Pressure */
+                    const p = parseFloat(d.pressure);
+                    document.getElementById('pressVal').textContent = p.toFixed(1) + ' hPa';
+                    document.getElementById('pressFill').style.width = Math.max(0, Math.min(100, ((p - 800) / 300) * 100)) + '%';
+
+                    /* Accel */
+                    ['ax', 'ay', 'az'].forEach(k => {
+                        const v = parseInt(d[k]);
+                        document.getElementById(`${k}-v`).textContent = v;
+                        document.getElementById(`${k}-b`).style.width = imuPct(v) + '%';
+                    });
+                    /* Gyro */
+                    ['gx', 'gy', 'gz'].forEach(k => {
+                        const v = d[k] ?? 0;
+                        document.getElementById(`${k}-v`).textContent = v;
+                        document.getElementById(`${k}-b`).style.width = imuPct(v) + '%';
+                    });
+
+                    /* GPS + water */
+                    document.getElementById('lat-v').textContent = d.lat == 0 ? 'No Fix' : parseFloat(d.lat).toFixed(6);
+                    document.getElementById('lng-v').textContent = d.lng == 0 ? 'No Fix' : parseFloat(d.lng).toFixed(6);
+                    if (d.lat != 0 && d.lng != 0) {
+                        const lat = parseFloat(d.lat), lng = parseFloat(d.lng);
+                        document.getElementById('map-frame').src =
+                            `https://www.openstreetmap.org/export/embed.html?bbox=${lng - .01},${lat - .01},${lng + .01},${lat + .01}&layer=mapnik&marker=${lat},${lng}`;
+                    }
+                    document.getElementById('wfill').style.width = Math.min(100, (d.water / 4095) * 100) + '%';
+                    document.getElementById('wval').textContent = d.water;
+                })
+                .catch(e => setStatus(e instanceof TypeError ? 'cors' : 'offline'));
+        }
+
+        function startFetch() {
+            if (fetchTimer) clearInterval(fetchTimer);
+            fetchData(); fetchTimer = setInterval(fetchData, 2000);
+        }
+
+        /* ══ OLLAMA ══ */
+        async function connectOllama() {
+            ollamaUrl = document.getElementById('ollamaUrl').value.trim();
+            setAiStatus('Connecting…', 'idle');
+            try {
+                const r = await fetch(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(5000) });
+                if (!r.ok) throw new Error();
+                const j = await r.json();
+                const sel = document.getElementById('ollamaModel');
+                sel.innerHTML = '';
+                (j.models || []).forEach(m => {
+                    const o = document.createElement('option'); o.value = m.name; o.textContent = m.name; sel.appendChild(o);
+                });
+                if (!j.models?.length) sel.innerHTML = '<option value="llama3">llama3</option>';
+                setAiStatus('Connected', 'ok');
+                /* start auto insights */
+                if (insightTimer) clearInterval(insightTimer);
+                runInsight();
+                insightTimer = setInterval(runInsight, 30000);
+            } catch { setAiStatus('Failed — is Ollama running?', 'err'); }
+        }
+
+        function setAiStatus(t, c) {
+            const s = document.getElementById('ai-status'); s.textContent = t; s.className = c;
+        }
+
+        function buildSensorContext() {
+            if (!lastData) return 'No sensor data available yet.';
+            const d = lastData;
+            const gases = deriveGas(d.air);
+            const gStr = GAS.map((g, i) => `${g}: ${gases[i].toFixed(1)}%`).join(', ');
+            return `Robot sensor snapshot:
+- Temperature: ${parseFloat(d.temp).toFixed(1)}°C
+- Pressure: ${parseFloat(d.pressure).toFixed(1)} hPa
+- MQ-135 raw ADC: ${d.air} | Gas breakdown: ${gStr}
+- Water level ADC: ${d.water}/4095
+- Flame sensor: ${d.flame == 0 ? 'FIRE DETECTED' : 'No fire'}
+- Accel: X=${d.ax}, Y=${d.ay}, Z=${d.az}
+- Gyro: GX=${d.gx ?? 0}, GY=${d.gy ?? 0}, GZ=${d.gz ?? 0}
+- GPS: ${d.lat == 0 ? 'No fix' : `${parseFloat(d.lat).toFixed(5)}, ${parseFloat(d.lng).toFixed(5)}`}`;
+        }
+
+        async function streamOllama(prompt, onToken, onDone) {
+            ollamaModel = document.getElementById('ollamaModel').value;
+            const resp = await fetch(`${ollamaUrl}/api/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: ollamaModel, prompt, stream: true })
+            });
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder();
+            while (true) {
+                const { done, value } = await reader.read(); if (done) break;
+                const lines = dec.decode(value).split('\n').filter(Boolean);
+                for (const line of lines) {
+                    try { const j = JSON.parse(line); if (j.response) onToken(j.response); if (j.done) onDone(); }
+                    catch { }
+                }
+            }
+            onDone();
+        }
+
+        async function runInsight() {
+            setAiStatus('Analysing…', 'idle');
+            const box = document.getElementById('insight-box');
+            box.textContent = '';
+            const cursor = document.createElement('span'); cursor.className = 'typing'; box.appendChild(cursor);
+            const prompt = `You are an AI assistant for a fire-detection surveillance robot. Analyse the following sensor data and provide a concise safety assessment, highlight any concerns, and give operational notes. Be direct and clear.\n\n${buildSensorContext()}`;
+            try {
+                await streamOllama(prompt,
+                    tok => { cursor.before(tok); },
+                    () => { cursor.remove(); setAiStatus('Done', 'ok'); }
+                );
+            } catch (e) {
+                box.textContent = 'Error: Could not reach Ollama. Make sure it is running at ' + ollamaUrl + '.';
+                setAiStatus('Error', 'err');
+            }
+        }
+
+        /* ══ CHAT ══ */
+        const chatHistory = [];
+        document.getElementById('chat-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+        });
+
+        async function sendChat() {
+            const inp = document.getElementById('chat-input');
+            const text = inp.value.trim(); if (!text) return;
+            inp.value = ''; inp.style.height = '';
+            appendMsg('user', text);
+            const btn = document.getElementById('send-btn'); btn.disabled = true;
+
+            const sysPrompt = `You are an AI assistant embedded in a fire-detection surveillance robot dashboard. You have access to live sensor data. Answer user questions helpfully and concisely.\n\nCurrent sensor context:\n${buildSensorContext()}`;
+            const fullPrompt = `${sysPrompt}\n\n${chatHistory.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n')}\nUser: ${text}\nAssistant:`;
+            chatHistory.push({ role: 'user', content: text });
+
+            const botDiv = document.createElement('div'); botDiv.className = 'msg bot streaming';
+            document.getElementById('chat-msgs').appendChild(botDiv);
+            scrollChat();
+
+            let reply = '';
+            try {
+                await streamOllama(fullPrompt,
+                    tok => { reply += tok; botDiv.textContent = reply; scrollChat(); },
+                    () => { botDiv.classList.remove('streaming'); chatHistory.push({ role: 'assistant', content: reply }); btn.disabled = false; }
+                );
+            } catch {
+                botDiv.innerHTML = '<span style="color:var(--red)">Error: Ollama not reachable. Set the URL in the AI Insights tab and click Connect.</span>';
+                botDiv.classList.remove('streaming');
+                btn.disabled = false;
+            }
+        }
+
+        function appendMsg(role, text) {
+            const d = document.createElement('div'); d.className = `msg ${role}`; d.textContent = text;
+            document.getElementById('chat-msgs').appendChild(d);
+            scrollChat();
+        }
+        function scrollChat() {
+            const c = document.getElementById('chat-msgs'); c.scrollTop = c.scrollHeight;
+        }
+
+        /* ══ FIRE ALERT SYSTEM ══ */
+        let fireAlertActive = false;
+        let fireCountdownTimer = null;
+        let fireCountdownSec = 10;
+        let lastFlameState = false;  // track transitions
+
+        function fireAlertCheck(isFlame) {
+            if (isFlame && !fireAlertActive && !lastFlameState) {
+                // Rising edge: flame just detected → show alert
+                showFireAlert();
+            }
+            if (!isFlame && lastFlameState) {
+                // Flame cleared → reset so next fire can trigger again
+                fireAlertActive = false;
+            }
+            lastFlameState = isFlame;
+        }
+
+        function showFireAlert() {
+            fireAlertActive = true;
+            fireCountdownSec = 10;
+            const overlay = document.getElementById('fire-overlay');
+            overlay.style.display = 'flex';
+            document.getElementById('fire-result').textContent = '';
+            updateCountdown();
+            addCaution('critical', '🔥 Fire Detected', 'Flame sensor triggered — awaiting response (10s auto-activate)');
+
+            fireCountdownTimer = setInterval(() => {
+                fireCountdownSec--;
+                updateCountdown();
+                if (fireCountdownSec <= 0) {
+                    clearInterval(fireCountdownTimer);
+                    fireAccept();  // auto-activate
+                }
+            }, 1000);
+
+            // Play alert sound
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.type = 'square'; osc.frequency.value = 800;
+                osc.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.3);
+                setTimeout(() => { const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = 1000; o2.connect(ctx.destination); o2.start(); o2.stop(ctx.currentTime + 0.3); }, 400);
+            } catch (e) { }
+        }
+
+        function updateCountdown() {
+            document.getElementById('fire-countdown').textContent = fireCountdownSec;
+            document.getElementById('fire-countdown-txt').textContent = fireCountdownSec;
+        }
+
+        function fireAccept() {
+            if (fireCountdownTimer) clearInterval(fireCountdownTimer);
+            const result = document.getElementById('fire-result');
+            result.style.color = '#ef4444';
+            result.textContent = 'Activating extinguisher...';
+
+            // Send FIRE signal to ESP32 → ESP8266 will pick it up
+            fetch(`http://${ESP_IP}/set_alert?state=FIRE`, { signal: AbortSignal.timeout(5000) })
+                .then(r => r.text())
+                .then(t => {
+                    result.textContent = '🚒 Extinguisher ACTIVATED — ' + t;
+                    result.style.color = '#f97316';
+                    addCaution('critical', '🚒 Extinguisher Activated', t);
+                    updateExtStatus('FIRE');
+                    setTimeout(hideFireAlert, 4000);
+                })
+                .catch(() => {
+                    result.textContent = '⚠ Could not reach ESP32 — check connection';
+                    result.style.color = '#fbbf24';
+                    setTimeout(hideFireAlert, 4000);
+                });
+        }
+
+        function fireDecline() {
+            if (fireCountdownTimer) clearInterval(fireCountdownTimer);
+            const result = document.getElementById('fire-result');
+            result.style.color = '#94a3b8';
+            result.textContent = 'Extinguisher NOT activated';
+            addCaution('advisory', '❌ Fire Alert Declined', 'User chose not to activate extinguisher');
+
+            // Send OK to keep extinguisher off
+            fetch(`http://${ESP_IP}/set_alert?state=OK`).catch(() => { });
+            setTimeout(hideFireAlert, 2000);
+        }
+
+        function hideFireAlert() {
+            document.getElementById('fire-overlay').style.display = 'none';
+        }
+
+        /* ══ CAUTION SYSTEM ══ */
+        let cautionCounts = { critical: 0, warning: 0, advisory: 0, resolved: 0 };
+        let cautionTotal = 0;
+        let lastCautionKeys = {};  // debounce: track last time each caution key was logged
+
+        const CAUTION_COLORS = {
+            critical: '#ef4444',
+            warning: '#f97316',
+            advisory: '#eab308',
+            resolved: '#22c55e'
+        };
+
+        function addCaution(severity, title, detail, debounceKey = null) {
+            // Debounce: same key can only trigger once every 30s
+            if (debounceKey) {
+                const now = Date.now();
+                if (lastCautionKeys[debounceKey] && now - lastCautionKeys[debounceKey] < 30000) return;
+                lastCautionKeys[debounceKey] = now;
+            }
+
+            cautionCounts[severity]++;
+            cautionTotal++;
+            updateCautionStats();
+
+            const log = document.getElementById('caution-log');
+            // Remove "all clear" placeholder
+            if (log.children.length === 1 && log.children[0].textContent.includes('No cautions')) {
+                log.innerHTML = '';
+            }
+
+            const color = CAUTION_COLORS[severity];
+            const time = new Date().toLocaleTimeString();
+            const d = document.createElement('div');
+            d.style.cssText = `display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:${color}08;border:1px solid ${color}30;border-radius:12px;transition:.3s`;
+            d.innerHTML = `
+                <div style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;margin-top:4px"></div>
+                <div style="flex:1;min-width:0">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                        <span style="font-size:12px;font-weight:700;color:${color}">${title}</span>
+                        <span style="font-size:9px;padding:2px 8px;border-radius:10px;background:${color}20;color:${color};font-weight:600;text-transform:uppercase">${severity}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--mu);line-height:1.5">${detail}</div>
+                </div>
+                <span style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;white-space:nowrap">${time}</span>`;
+            log.insertBefore(d, log.firstChild);
+
+            // Keep max 100
+            while (log.children.length > 100) log.removeChild(log.lastChild);
+        }
+
+        function updateCautionStats() {
+            document.getElementById('caut-critical').textContent = cautionCounts.critical;
+            document.getElementById('caut-warning').textContent = cautionCounts.warning;
+            document.getElementById('caut-advisory').textContent = cautionCounts.advisory;
+            document.getElementById('caut-resolved').textContent = cautionCounts.resolved;
+            document.getElementById('caution-count').textContent = cautionTotal + ' events';
+
+            // Nav badge
+            const badge = document.getElementById('caution-badge');
+            const active = cautionCounts.critical + cautionCounts.warning;
+            if (active > 0) {
+                badge.style.display = 'flex';
+                badge.textContent = active;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function clearCautions() {
+            cautionCounts = { critical: 0, warning: 0, advisory: 0, resolved: 0 };
+            cautionTotal = 0;
+            lastCautionKeys = {};
+            updateCautionStats();
+            document.getElementById('caution-log').innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--mu);font-size:13px">✅ No cautions — all systems normal</div>';
+        }
+
+        function updateExtStatus(state) {
+            const dot = document.getElementById('ext-dot');
+            const lbl = document.getElementById('ext-status');
+            if (state === 'FIRE') {
+                dot.style.background = '#ef4444';
+                dot.style.boxShadow = '0 0 10px #ef4444';
+                lbl.textContent = 'ACTIVE — Extinguisher deployed';
+                lbl.style.color = '#ef4444';
+            } else {
+                dot.style.background = '#22c55e';
+                dot.style.boxShadow = 'none';
+                lbl.textContent = 'Standby';
+                lbl.style.color = 'var(--tx)';
+            }
+        }
+        updateExtStatus('OK');  // init
+
+        function resetExtinguisher() {
+            fetch(`http://${ESP_IP}/set_alert?state=OK`).catch(() => { });
+            updateExtStatus('OK');
+            addCaution('resolved', '🔄 Extinguisher Reset', 'Alert state set back to OK');
+        }
+
+        /* ══ SENSOR CAUTION AUTO-LOGGING ══ */
+        function checkSensorCautions(d) {
+            const temp = parseFloat(d.temp);
+            const air = parseInt(d.air);
+            const water = parseInt(d.water);
+
+            // High temperature
+            if (temp > 50) addCaution('critical', '🌡️ Extreme Temperature', `${temp.toFixed(1)}°C — dangerously high`, 'temp-crit');
+            else if (temp > 40) addCaution('warning', '🌡️ High Temperature', `${temp.toFixed(1)}°C — above safe range`, 'temp-warn');
+
+            // Poor air quality
+            if (air > 3000) addCaution('critical', '💨 Hazardous Air Quality', `ADC ${air} — toxic gas levels`, 'air-crit');
+            else if (air > 1500) addCaution('warning', '💨 Poor Air Quality', `ADC ${air} — elevated gas readings`, 'air-warn');
+
+            // Water level
+            if (water > 3500) addCaution('warning', '💧 High Water Level', `ADC ${water} — possible flooding`, 'water-warn');
+
+            // Flame cleared after being active
+            if (d.flame == 1 && lastFlameState) {
+                addCaution('resolved', '✅ Fire Cleared', 'Flame sensor reports no fire', 'fire-clear');
+            }
+        }
+    </script>
+</body>
+
+</html>
